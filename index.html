@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101510">
+    <title>CoolMesh | Channel messenger</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="CoolMesh home">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span>coolmesh</span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <div class="workspace-card">
+          <span class="workspace-icon" aria-hidden="true">⌘</span>
+          <span>
+            <strong>My mesh</strong>
+            <small>Local workspace</small>
+          </span>
+          <span class="workspace-chevron" aria-hidden="true">⌄</span>
+        </div>
+
+        <div class="sidebar-heading">
+          <span>CHANNELS</span>
+          <button class="icon-button" id="add-channel-button" type="button" aria-label="Add channel" title="Add channel">+</button>
+        </div>
+        <ul class="channel-list" id="channel-list" aria-label="Channels"></ul>
+        <div class="channel-empty" id="channel-empty">
+          <span class="empty-hash" aria-hidden="true">#</span>
+          <span>Your channels will show up here.</span>
+        </div>
+
+        <div class="sidebar-bottom">
+          <span class="avatar" aria-hidden="true">Y</span>
+          <span class="user-label">
+            <strong>You</strong>
+            <small>Mesh operator</small>
+          </span>
+          <span class="online-dot" title="App is ready"></span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand">
+            <span class="brand-mark" aria-hidden="true">C</span>
+            <span>coolmesh</span>
+          </div>
+          <div class="transport-control" aria-label="Transport mode">
+            <span class="transport-name" id="lora-label">LoRa</span>
+            <label class="transport-switch">
+              <input id="transport-toggle" type="checkbox" role="switch" aria-label="Use MQTT instead of LoRa" checked>
+              <span class="transport-switch-track" aria-hidden="true"></span>
+            </label>
+            <span class="transport-name active" id="mqtt-label-toggle">MQTT</span>
+          </div>
+          <div class="connection-status" id="connection-status" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="connection-label">No device connected</span>
+          </div>
+          <button class="connect-button" id="connect-button" type="button">
+            <span aria-hidden="true">⌁</span>
+            <span>Connect device</span>
+          </button>
+        </header>
+
+        <section class="content">
+          <div class="intro">
+            <div class="eyebrow"><span class="eyebrow-line"></span> MESH MESSAGING</div>
+            <h1>Keep your team<br><span>in the loop.</span></h1>
+            <p class="intro-copy">Connect to a nearby device, choose a channel, and send a message across your mesh.</p>
+          </div>
+
+          <section class="device-card" aria-labelledby="device-title">
+            <div class="device-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 2v20m0-20 6 5-6 5m0-10-6 5 6 5m0 0 6 5-6 5m0-10-6 5 6 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="device-copy">
+              <h2 id="device-title">Your mesh device</h2>
+              <p id="device-description">Connect over Bluetooth Low Energy to get started.</p>
+            </div>
+            <button class="text-button" id="device-action" type="button">Find device <span aria-hidden="true">↗</span></button>
+          </section>
+
+          <section class="serial-card" aria-labelledby="serial-title">
+            <div class="serial-copy">
+              <h2 id="serial-title">Arduino serial monitor</h2>
+              <p>Select the Arduino COM port and match the baud rate in your sketch.</p>
+            </div>
+            <div class="serial-controls">
+              <label for="serial-baud-rate">Baud rate</label>
+              <input id="serial-baud-rate" type="number" min="1" step="1" value="9600">
+              <button class="serial-connect-button" id="serial-connect-button" type="button">Connect serial</button>
+            </div>
+            <div class="serial-status" id="serial-status" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="serial-label">Serial port not connected</span>
+            </div>
+          </section>
+
+          <section class="mqtt-card" id="mqtt-card" aria-labelledby="mqtt-title">
+            <div class="mqtt-heading">
+              <div class="mqtt-copy">
+                <h2 id="mqtt-title">MQTT connection</h2>
+                <p>SENG3240 · msh/US · no radio required</p>
+              </div>
+              <div class="mqtt-status" id="mqtt-status" role="status" aria-live="polite">
+                <span class="status-dot"></span>
+                <span id="mqtt-label">Connecting to MQTT…</span>
+              </div>
+            </div>
+            <button class="mqtt-connect-button" id="mqtt-connect-button" type="button">Reconnect</button>
+          </section>
+
+          <section class="messaging-panel" aria-label="Channel messages">
+            <div class="channel-header">
+              <div>
+                <div class="channel-title-line">
+                  <span class="channel-hash">#</span>
+                  <h2 id="active-channel-title">Select a channel</h2>
+                </div>
+                <p id="active-channel-description">Add a channel to start composing a message.</p>
+              </div>
+              <button class="header-add-button" id="header-add-channel-button" type="button">
+                <span aria-hidden="true">+</span> Add channel
+              </button>
+            </div>
+
+            <div class="messages-area" id="messages-area" aria-live="polite">
+              <div class="welcome-message" id="welcome-message">
+                <span class="welcome-icon" aria-hidden="true">✳</span>
+                <h3>A little quieter out here.</h3>
+                <p>Connect a device and add a channel to prepare your first message.</p>
+              </div>
+            </div>
+
+            <form class="composer" id="message-form">
+              <div class="format-toolbar" aria-label="Message formatting">
+                <button type="button" class="format-button" data-format="bold" aria-label="Bold" title="Bold"><strong>B</strong></button>
+                <button type="button" class="format-button italic-button" data-format="italic" aria-label="Italic" title="Italic"><em>I</em></button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="format-button code-button" data-format="code" aria-label="Code" title="Inline code">&lt;/&gt;</button>
+                <span class="format-hint">Markdown supported</span>
+              </div>
+              <label class="sr-only" for="message-input">Write a message</label>
+              <textarea id="message-input" rows="2" placeholder="Write a message..." disabled></textarea>
+              <div class="composer-footer">
+                <span class="composer-note" id="composer-note">Connect a device and select a channel to compose.</span>
+                <button class="send-button" id="send-button" type="submit" disabled>
+                  <span>Send message</span>
+                  <span class="send-icon" aria-hidden="true">↑</span>
+                </button>
+              </div>
+            </form>
+          </section>
+          <p class="protocol-note"><span aria-hidden="true">ⓘ</span> Channel data is kept in this browser. MQTT needs a WebSocket-enabled broker; Bluetooth mesh transmission needs your device’s service and characteristic UUIDs.</p>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="channel-dialog" id="channel-dialog" aria-labelledby="dialog-title">
+      <form id="channel-form">
+        <div class="dialog-topline">
+          <div class="dialog-icon" aria-hidden="true">#</div>
+          <button class="dialog-close" id="close-dialog-button" type="button" aria-label="Close">×</button>
+        </div>
+        <h2 id="dialog-title">Add a channel</h2>
+        <p>Give this channel a name so it’s easy to find.</p>
+        <label for="channel-name">Channel name</label>
+        <div class="input-wrap"><span aria-hidden="true">#</span><input id="channel-name" name="channelName" type="text" maxlength="32" placeholder="e.g. field-team" required autocomplete="off"></div>
+        <p class="dialog-error" id="dialog-error" aria-live="polite"></p>
+        <button class="dialog-submit" type="submit">Create channel <span aria-hidden="true">→</span></button>
+      </form>
+    </dialog>
+
+    <dialog class="channel-dialog device-dialog" id="device-dialog" aria-labelledby="device-dialog-title">
+      <div class="dialog-topline">
+        <div class="dialog-icon" aria-hidden="true">⌁</div>
+        <button class="dialog-close" id="close-device-dialog-button" type="button" aria-label="Close">×</button>
+      </div>
+      <h2 id="device-dialog-title">Connect a device</h2>
+      <p class="device-dialog-copy" id="device-dialog-copy">Choose a nearby Bluetooth device. Windows and your browser will show devices that are available to connect.</p>
+      <div class="device-picker-note">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Nearby devices appear in the browser’s Bluetooth picker.</span>
+      </div>
+      <button class="dialog-submit" id="scan-devices-button" type="button">Find connectable devices <span aria-hidden="true">→</span></button>
+    </dialog>
+  </body>
+</html>
