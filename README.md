@@ -1,33 +1,36 @@
-# CoolMeshApp
+# CoolMesh
 
-A lightweight browser messenger for connecting to nearby mesh devices over Bluetooth Low Energy or MQTT over WebSockets, organizing local channels, and composing formatted messages.
+CoolMesh is a browser dashboard for live sensor readings and Meshtastic messages over a nearby LoRa radio or MQTT. It also includes a browser-based Arduino serial activity monitor.
 
-## Run locally
+## Run with Meshtastic Bluetooth support
 
-Web Bluetooth requires a supported browser and a secure context. `localhost` is considered secure for local development.
+The local companion service uses the official Meshtastic Python client for radio discovery, channel enumeration, BLE connection, message reception, encryption, and sending. Python 3.10+ and Bluetooth support are required.
 
 ```sh
-python3 -m http.server 8000
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python server.py
 ```
 
-Open [http://localhost:8000](http://localhost:8000) in a browser that supports Web Bluetooth. Click **Connect device**, then **Find connectable devices** to open the browser's Bluetooth picker and select a nearby device. Windows and the browser control the device list; web pages cannot directly enumerate nearby Bluetooth devices. Channels are saved in the current browser.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. Then open <http://127.0.0.1:8765>, choose **LoRa**, select **Connect device**, scan for radios, and choose an enabled channel. The local service sends your composed text to the selected radio channel and streams received text messages to the browser.
 
-For an Arduino connected over USB, use **Arduino serial monitor** in a Web Serial-compatible browser such as desktop Chrome or Edge. Click **Connect serial**, choose the Arduino's COM port, and set the baud rate to match your sketch (9600 by default). The indicator lights green while serial data is arriving and returns to waiting if no data arrives for three seconds. The browser requires you to choose the port; the app cannot silently scan COM ports.
+The Bluetooth connection is handled by the local service, not by a generic Web Bluetooth characteristic. Keep the companion service running while using LoRa. The browser has to be open on the same computer as the radio.
 
-To use the Meshtastic MQTT configuration, the app uses the WebSocket bridge referenced by the mesh app, `wss://jolly-star-7fed.chrisivongxay.workers.dev/mqtt`. It automatically uses root topic `msh/US`, channel `SENG3240`, username `meshdev`, password `large4cats`, and the provided PSK. Direct TCP broker port 1883 is not accessible from a browser.
+## MQTT
 
-The app now defaults to MQTT. Use the LoRa/MQTT switch in the top bar to choose the transport. MQTT automatically connects to the `SENG3240` channel, subscribes to `msh/US/2/e/SENG3240/#`, and does not require a nearby radio or any MQTT/channel configuration fields. It creates and remembers a browser node identity for publishing. Switching to LoRa restores the Bluetooth/serial radio connection flows.
+Choose **MQTT** to connect without a nearby radio. The dashboard subscribes to the Meshtastic `SENG3240` channel through the configured secure WebSocket relay, decrypts incoming text packets in the browser, and publishes typed messages as Meshtastic text packets.
 
-The app subscribes to `msh/US/2/e/SENG3240/#` and publishes to `msh/US/2/e/SENG3240/!<node-id>`. It builds a Meshtastic `ServiceEnvelope`, AES-256-CTR encrypts the text payload, and sends compact JSON under 237 bytes. Broker URL, root topic, channel name, node ID, username, and JSON node name are remembered locally. Password and channel PSK are not saved.
+On first setup, enter the channel's Base64 PSK when prompted. It is stored in this browser's local storage so later visits can reconnect. Local storage is not a secure vault; other scripts running on the site could access the key. Use **Change channel key** to replace it. The app does not include the channel key in its source.
 
-## What is and isn't implemented
+MQTT broker, relay, and channel settings are configured in `app.js`. MQTT is independent of the local Bluetooth companion service.
 
-- The **Connect device** flow uses the browser's Web Bluetooth device picker and opens a GATT connection.
-- The **Arduino serial monitor** opens a user-selected COM port and indicates when data is being received; it does not interpret or store the serial data.
-- The **MQTT connection** connects with mqtt.js over WebSockets, subscribes to the active channel topic, publishes channel messages, and previews incoming messages.
-- Channels are names saved locally in the browser; they are not yet created on the mesh device.
-- The composer supports bold, italic, and inline-code Markdown in the prepared preview.
-- The send action publishes JSON over MQTT when MQTT is connected.
-- The send action builds a channel-message payload for Bluetooth, but does **not** write it because device-specific GATT UUIDs and encoding are not configured.
+## Sensors and serial monitor
 
-To implement mesh messaging, fill in `sendToChannel()` in `app.js` with your device's mesh service UUID, writable characteristic UUID, and required message encoding. The Bluetooth service and message protocol vary by device, so the starter intentionally does not guess them. Use HTTPS when hosting outside localhost.
+The sensor dashboard fetches the configured sensor API directly from the browser and refreshes every 30 seconds. **Refresh** requests an immediate update. Sensor availability depends on that API and its cross-origin settings.
+
+The Arduino serial monitor uses Web Serial in a compatible desktop browser such as Chrome or Edge. Select **Connect serial**, choose the port in the browser prompt, and set the baud rate to match the Arduino sketch. The status shows whether data is arriving; serial data is not interpreted or saved.
+
+## Browser and deployment notes
+
+Use a current Chrome- or Edge-based desktop browser for Web Serial. The MQTT dashboard and sensor panel can also run as static pages, but radio discovery, channel enumeration, live LoRa messages, and LoRa sending require `server.py`. For a public deployment, serve the site over HTTPS and configure the MQTT WebSocket relay to allow the deployed origin.

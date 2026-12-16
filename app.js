@@ -1,64 +1,105 @@
 const CHANNELS_STORAGE_KEY = 'coolmesh.channels';
-const MQTT_SETTINGS_STORAGE_KEY = 'coolmesh.mqtt-settings';
 const NODE_IDENTITY_STORAGE_KEY = 'coolmesh.node-identity';
 const TRANSPORT_STORAGE_KEY = 'coolmesh.transport';
+const MQTT_KEY_STORAGE_KEY = 'coolmesh.seng3240-key';
 const MQTT_URL = 'wss://jolly-star-7fed.chrisivongxay.workers.dev/mqtt';
 const MQTT_USERNAME = 'meshdev';
 const MQTT_PASSWORD = 'large4cats';
 const MQTT_ROOT = 'msh/US';
 const MQTT_CHANNEL = 'SENG3240';
-const MQTT_PSK = '/lUmI6wPrYPjwzvhaUgip7yiVLI939xy4tAcXwGlANQ=';
+const MQTT_TOPIC = `${MQTT_ROOT}/2/e/${MQTT_CHANNEL}`;
+const SENSOR_API_URL = 'https://nodered.nicktorstenson.com/sensor-api';
+const SENSOR_FIELDS = [
+  ['verification_key', 'Verification key', 'Christian'],
+  ['ambient_temperature', 'Ambient temperature', 'Brandon'],
+  ['ambient_humidity', 'Ambient humidity', 'Brandon'],
+  ['barometric_pressure', 'Barometric pressure', 'Brandon'],
+  ['soil_humidity', 'Soil humidity 1', 'John'],
+  ['soil_humidity_2', 'Soil humidity 2', 'Ahmed'],
+  ['door_open', 'Door', 'Jose'],
+  ['light_level', 'Light level', 'Ed'],
+  ['temperature', 'Temperature', 'Ed'],
+  ['is_at_school', 'At school', 'Vincent'],
+  ['air_quality', 'Air quality', 'Nick'],
+  ['grade', 'Grade', 'Jenni']
+];
 
-const channelList = document.querySelector('#channel-list');
-const channelEmpty = document.querySelector('#channel-empty');
-const addChannelButton = document.querySelector('#add-channel-button');
-const headerAddChannelButton = document.querySelector('#header-add-channel-button');
-const channelDialog = document.querySelector('#channel-dialog');
-const channelForm = document.querySelector('#channel-form');
-const channelNameInput = document.querySelector('#channel-name');
-const dialogError = document.querySelector('#dialog-error');
-const closeDialogButton = document.querySelector('#close-dialog-button');
-const connectButton = document.querySelector('#connect-button');
-const deviceAction = document.querySelector('#device-action');
-const deviceDialog = document.querySelector('#device-dialog');
-const closeDeviceDialogButton = document.querySelector('#close-device-dialog-button');
-const scanDevicesButton = document.querySelector('#scan-devices-button');
-const deviceDialogCopy = document.querySelector('#device-dialog-copy');
-const connectionStatus = document.querySelector('#connection-status');
-const connectionLabel = document.querySelector('#connection-label');
-const serialStatus = document.querySelector('#serial-status');
-const serialLabel = document.querySelector('#serial-label');
-const serialBaudRateInput = document.querySelector('#serial-baud-rate');
-const serialConnectButton = document.querySelector('#serial-connect-button');
-const mqttStatus = document.querySelector('#mqtt-status');
-const mqttLabel = document.querySelector('#mqtt-label');
-const mqttConnectButton = document.querySelector('#mqtt-connect-button');
-const transportToggle = document.querySelector('#transport-toggle');
-const loraLabel = document.querySelector('#lora-label');
-const mqttLabelToggle = document.querySelector('#mqtt-label-toggle');
-const deviceDescription = document.querySelector('#device-description');
-const activeChannelTitle = document.querySelector('#active-channel-title');
-const activeChannelDescription = document.querySelector('#active-channel-description');
-const messageForm = document.querySelector('#message-form');
-const messageInput = document.querySelector('#message-input');
-const sendButton = document.querySelector('#send-button');
-const composerNote = document.querySelector('#composer-note');
-const messagesArea = document.querySelector('#messages-area');
-const welcomeMessage = document.querySelector('#welcome-message');
+const elements = {
+  channelList: document.querySelector('#channel-list'),
+  channelEmpty: document.querySelector('#channel-empty'),
+  addChannel: document.querySelector('#add-channel-button'),
+  headerAddChannel: document.querySelector('#header-add-channel-button'),
+  channelDialog: document.querySelector('#channel-dialog'),
+  channelForm: document.querySelector('#channel-form'),
+  channelName: document.querySelector('#channel-name'),
+  channelError: document.querySelector('#dialog-error'),
+  closeChannelDialog: document.querySelector('#close-dialog-button'),
+  connect: document.querySelector('#connect-button'),
+  deviceAction: document.querySelector('#device-action'),
+  deviceDialog: document.querySelector('#device-dialog'),
+  closeDeviceDialog: document.querySelector('#close-device-dialog-button'),
+  scanDevices: document.querySelector('#scan-devices-button'),
+  radioSelect: document.querySelector('#radio-device-select'),
+  connectRadio: document.querySelector('#connect-radio-button'),
+  deviceDialogCopy: document.querySelector('#device-dialog-copy'),
+  connectionStatus: document.querySelector('#connection-status'),
+  connectionLabel: document.querySelector('#connection-label'),
+  deviceDescription: document.querySelector('#device-description'),
+  serialStatus: document.querySelector('#serial-status'),
+  serialLabel: document.querySelector('#serial-label'),
+  serialBaudRate: document.querySelector('#serial-baud-rate'),
+  serialConnect: document.querySelector('#serial-connect-button'),
+  mqttStatus: document.querySelector('#mqtt-status'),
+  mqttLabel: document.querySelector('#mqtt-label'),
+  mqttConnect: document.querySelector('#mqtt-connect-button'),
+  mqttCard: document.querySelector('#mqtt-card'),
+  transportToggle: document.querySelector('#transport-toggle'),
+  loraLabel: document.querySelector('#lora-label'),
+  mqttToggleLabel: document.querySelector('#mqtt-label-toggle'),
+  activeChannelTitle: document.querySelector('#active-channel-title'),
+  activeChannelDescription: document.querySelector('#active-channel-description'),
+  messageForm: document.querySelector('#message-form'),
+  messageInput: document.querySelector('#message-input'),
+  sendButton: document.querySelector('#send-button'),
+  composerNote: document.querySelector('#composer-note'),
+  messagesArea: document.querySelector('#messages-area'),
+  welcomeMessage: document.querySelector('#welcome-message'),
+  clearMessages: document.querySelector('#clear-message-log'),
+  sensorGrid: document.querySelector('#sensor-grid'),
+  sensorStatus: document.querySelector('#sensor-api-status'),
+  sensorRefresh: document.querySelector('#sensor-refresh'),
+  sensorUpdated: document.querySelector('#sensor-updated'),
+  mqttLog: document.querySelector('#mqtt-log'),
+  mqttMessage: document.querySelector('#mqtt-message-input'),
+  mqttSend: document.querySelector('#mqtt-send-button'),
+  mqttChangeKey: document.querySelector('#mqtt-change-key-button'),
+  mqttKeyDialog: document.querySelector('#mqtt-key-dialog'),
+  mqttKeyForm: document.querySelector('#mqtt-key-form'),
+  mqttKeyInput: document.querySelector('#mqtt-key-input'),
+  mqttKeyError: document.querySelector('#mqtt-key-error'),
+  closeMqttKey: document.querySelector('#close-mqtt-key-button'),
+  cancelMqttKey: document.querySelector('#cancel-mqtt-key-button')
+};
 
 let channels = loadChannels();
 let activeChannelId = null;
-let bluetoothDevice = null;
-let gattServer = null;
+let radioChannels = null;
+let radioDevice = null;
+let radioConnected = false;
+let eventSocket = null;
+let messages = [];
+let mqttMessages = [];
+let mqttClient = null;
+let mqttSubscribedTopic = null;
+let mqttNodeId = '';
+let mqttKey = '';
+let transportMode = 'mqtt';
+let toastTimer;
+let sensorRequestActive = false;
 let serialPort = null;
 let serialReader = null;
 let serialReadTask = null;
 let serialActivityTimeout = null;
-let latestPreview = null;
-let mqttClient = null;
-let mqttSubscribedTopic = null;
-let transportMode = 'mqtt';
-let nodeIdentity = null;
 
 function loadChannels() {
   try {
@@ -74,27 +115,6 @@ function loadChannels() {
     console.error('Could not load saved channels.', error);
     return [];
   }
-
-  function loadOrCreateNodeIdentity() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(NODE_IDENTITY_STORAGE_KEY) || 'null');
-      if (saved && /^[0-9a-f]{8}$/i.test(saved.nodeId || '') && /^[a-z0-9_-]+$/.test(saved.nodeName || '')) {
-        return { nodeId: saved.nodeId.toLowerCase(), nodeName: saved.nodeName };
-      }
-    } catch (error) {
-      console.error('Could not load saved node identity.', error);
-    }
-
-    const nodeId = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
-    const nodeName = `coolmesh_${nodeId.slice(-6)}`;
-    const identity = { nodeId, nodeName };
-    try {
-      localStorage.setItem(NODE_IDENTITY_STORAGE_KEY, JSON.stringify(identity));
-    } catch (error) {
-      console.error('Could not save node identity.', error);
-    }
-    return identity;
-  }
 }
 
 function saveChannels() {
@@ -102,42 +122,155 @@ function saveChannels() {
     localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(channels));
   } catch (error) {
     console.error('Could not save channels.', error);
-    setConnectionMessage('Could not save channels in this browser.', 'error');
-  }
-
-  function loadMqttSettings() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(MQTT_SETTINGS_STORAGE_KEY) || '{}');
-      return saved && typeof saved === 'object' ? saved : {};
-    } catch (error) {
-      console.error('Could not load saved MQTT settings.', error);
-      return {};
-    }
-  }
-
-  function saveMqttSettings(settings) {
-    try {
-      localStorage.setItem(MQTT_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    } catch (error) {
-      console.error('Could not save MQTT settings.', error);
-    }
+    showToast('Could not save channels in this browser.');
   }
 }
 
-function normalizeChannelName(value) {
-  return value.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
+function loadNodeIdentity() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NODE_IDENTITY_STORAGE_KEY) || 'null');
+    if (saved && /^[0-9a-f]{8}$/i.test(saved.nodeId || '')) return saved.nodeId.toLowerCase();
+  } catch (error) {
+    console.error('Could not load the saved MQTT node identity.', error);
+  }
+  const identity = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0');
+  try {
+    localStorage.setItem(NODE_IDENTITY_STORAGE_KEY, JSON.stringify({ nodeId: identity }));
+  } catch (error) {
+    console.error('Could not save the MQTT node identity.', error);
+  }
+  return identity;
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...options.headers }
+  });
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
+  if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+  return data;
+}
+
+function showToast(message) {
+  let toast = document.querySelector('#toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.append(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('visible'), 3500);
+}
+
+function setConnectionMessage(message, state = '') {
+  elements.connectionLabel.textContent = message;
+  elements.connectionStatus.classList.toggle('connected', state === 'connected');
+  elements.connectionStatus.classList.toggle('error', state === 'error');
+}
+
+function formatSensorValue(key, value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (key === 'door_open') {
+    if (value === true || value === 1 || value === '1') return 'Open';
+    if (value === false || value === 0 || value === '0') return 'Closed';
+  }
+  return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+}
+
+function renderSensors(values, metadata = {}) {
+  elements.sensorGrid.replaceChildren();
+  for (const [key, label, owner] of SENSOR_FIELDS) {
+    const card = document.createElement('article');
+    card.className = 'sensor-card';
+    const heading = document.createElement('div');
+    heading.className = 'sensor-card-heading';
+    const title = document.createElement('h3');
+    title.textContent = label;
+    const source = document.createElement('span');
+    source.textContent = owner;
+    heading.append(title, source);
+    const value = document.createElement('strong');
+    value.className = 'sensor-value';
+    value.textContent = formatSensorValue(key, values[key]);
+    const details = document.createElement('div');
+    details.className = 'sensor-card-meta';
+    const itemMeta = metadata[key];
+    if (itemMeta?.node_id) {
+      const node = document.createElement('span');
+      node.textContent = itemMeta.node_id;
+      details.append(node);
+    }
+    if (itemMeta?.timestamp) {
+      const date = new Date(itemMeta.timestamp);
+      const time = document.createElement('time');
+      time.dateTime = itemMeta.timestamp;
+      time.textContent = Number.isNaN(date.getTime()) ? itemMeta.timestamp : date.toLocaleString();
+      details.append(time);
+    }
+    card.append(heading, value, details);
+    elements.sensorGrid.append(card);
+  }
+}
+
+function setSensorStatus(message, state = '') {
+  elements.sensorStatus.textContent = message;
+  elements.sensorStatus.classList.toggle('connected', state === 'connected');
+  elements.sensorStatus.classList.toggle('error', state === 'error');
+}
+
+async function refreshSensors() {
+  if (sensorRequestActive) return;
+  sensorRequestActive = true;
+  elements.sensorRefresh.disabled = true;
+  setSensorStatus('Updating…');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(SENSOR_API_URL, { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error(`Sensor API returned ${response.status}`);
+    const result = await response.json();
+    if (!result?.values || typeof result.values !== 'object') {
+      throw new Error('Sensor API response is missing its values object.');
+    }
+    renderSensors(result.values, result.meta || {});
+    setSensorStatus('Connected', 'connected');
+    elements.sensorUpdated.textContent = `Last checked ${new Date().toLocaleTimeString()}`;
+  } catch (error) {
+    setSensorStatus('Unavailable', 'error');
+    elements.sensorUpdated.textContent = error.name === 'AbortError'
+      ? 'Sensor API request timed out. Retrying shortly.'
+      : `${error.message}. Retrying shortly.`;
+  } finally {
+    clearTimeout(timeout);
+    sensorRequestActive = false;
+    elements.sensorRefresh.disabled = false;
+  }
+}
+
+function visibleChannels() {
+  return transportMode === 'lora' && radioChannels ? radioChannels : channels;
 }
 
 function renderChannels() {
-  channelList.replaceChildren();
-  channelEmpty.hidden = channels.length > 0;
-
-  channels.forEach((channel) => {
+  const entries = visibleChannels();
+  elements.channelList.replaceChildren();
+  elements.channelEmpty.hidden = entries.length > 0;
+  for (const channel of entries) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     const hash = document.createElement('span');
     const name = document.createElement('span');
-
     button.type = 'button';
     button.className = `channel-item${channel.id === activeChannelId ? ' active' : ''}`;
     button.setAttribute('aria-current', channel.id === activeChannelId ? 'page' : 'false');
@@ -147,68 +280,742 @@ function renderChannels() {
     button.append(hash, name);
     button.addEventListener('click', () => selectChannel(channel.id));
     item.append(button);
-    channelList.append(item);
-  });
+    elements.channelList.append(item);
+  }
+}
+
+function selectedChannel() {
+  return visibleChannels().find((channel) => channel.id === activeChannelId) || null;
 }
 
 function selectChannel(id) {
   activeChannelId = id;
-  latestPreview = null;
   renderChannels();
   renderActiveChannel();
+  renderMessages();
   updateComposerState();
-  renderPreview();
   subscribeToActiveChannel();
 }
 
 function renderActiveChannel() {
-  const channel = channels.find((entry) => entry.id === activeChannelId);
-  activeChannelTitle.textContent = channel ? channel.name : 'Select a channel';
-  activeChannelDescription.textContent = channel
-    ? 'Messages prepared for this channel will appear here.'
-    : 'Add a channel to start composing a message.';
+  const channel = selectedChannel();
+  elements.activeChannelTitle.textContent = channel ? channel.name : 'Select a channel';
+  elements.activeChannelDescription.textContent = channel
+    ? transportMode === 'mqtt'
+      ? channel.name === MQTT_CHANNEL
+        ? `Messages are sent on the ${MQTT_CHANNEL} Meshtastic MQTT channel.`
+        : `This browser-only channel is not connected to MQTT; select ${MQTT_CHANNEL} to send.`
+      : radioConnected && Number.isInteger(channel.index)
+        ? `Messages are sent over LoRa on radio channel ${channel.index}.`
+        : 'Connect a Meshtastic radio to load and use its enabled channels.'
+    : radioConnected
+      ? 'Choose an enabled radio channel to view its messages.'
+      : 'Connect a radio or select a channel to start composing.';
+  elements.composerNote.textContent = channel
+    ? transportMode === 'mqtt'
+      ? channel.name !== MQTT_CHANNEL
+        ? `Select ${MQTT_CHANNEL}; local channels are not MQTT channels.`
+        : mqttClient?.connected ? `Ready to publish on ${MQTT_CHANNEL} via MQTT.` : `Connecting to ${MQTT_CHANNEL} via MQTT…`
+      : radioConnected && Number.isInteger(channel.index)
+        ? `Ready to send on ${channel.name} via LoRa.`
+        : 'Connect a Meshtastic radio to send over LoRa.'
+    : 'Connect a radio and select an enabled channel to compose.';
+  document.querySelector('#log-channel').textContent = channel?.name || 'No channel';
+  document.querySelector('#message-count').textContent = `${messages.filter((message) => message.channelId === channel?.id && message.incoming).length} RECEIVED`;
 }
 
 function updateComposerState() {
-  const ready = transportMode === 'mqtt'
-    ? Boolean(activeChannelId && mqttClient?.connected)
-    : Boolean(activeChannelId && gattServer?.connected);
-  messageInput.disabled = !ready;
-  sendButton.disabled = !ready || !messageInput.value.trim();
+  const channel = selectedChannel();
+  const ready = Boolean(channel) && (
+    transportMode === 'mqtt'
+      ? channel.name === MQTT_CHANNEL && Boolean(mqttClient?.connected)
+      : radioConnected && Number.isInteger(channel.index)
+  );
+  elements.messageInput.disabled = !ready;
+  elements.sendButton.disabled = !ready || !elements.messageInput.value.trim();
   document.querySelectorAll('.format-button').forEach((button) => {
     button.disabled = !ready;
   });
+  elements.mqttSend.disabled = !mqttClient?.connected
+    || selectedChannel()?.name !== MQTT_CHANNEL
+    || !elements.mqttMessage.value.trim();
+  renderActiveChannel();
+}
 
-  if (transportMode === 'mqtt') {
-    if (mqttClient?.connected) composerNote.textContent = 'Ready to publish on SENG3240 via MQTT.';
-    else composerNote.textContent = 'Connecting to SENG3240 via MQTT…';
-  } else if (!activeChannelId) {
-    composerNote.textContent = 'Add a channel to compose a message.';
-  } else if (!gattServer?.connected && !mqttClient?.connected) {
-    composerNote.textContent = 'Connect a device or MQTT broker to prepare a message.';
-  } else if (mqttClient?.connected) {
-    composerNote.textContent = 'Ready to publish through MQTT.';
-  } else {
-    composerNote.textContent = 'Bluetooth is connected; configure the mesh characteristic to transmit.';
+function appendFormattedText(parent, text) {
+  const pattern = /(\*\*[^*\n]+\*\*|_[^_\n]+_|`[^`\n]+`)/g;
+  let cursor = 0;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    parent.append(document.createTextNode(text.slice(cursor, match.index)));
+    const token = match[0];
+    const element = token.startsWith('**')
+      ? document.createElement('strong')
+      : token.startsWith('_') ? document.createElement('em') : document.createElement('code');
+    element.textContent = token.startsWith('**') ? token.slice(2, -2) : token.slice(1, -1);
+    parent.append(element);
+    cursor = pattern.lastIndex;
+  }
+  parent.append(document.createTextNode(text.slice(cursor)));
+}
+
+function renderMessages() {
+  const channel = selectedChannel();
+  const entries = messages.filter((message) => message.channelId === channel?.id);
+  if (!entries.length) {
+    elements.messagesArea.classList.remove('has-messages');
+    elements.messagesArea.replaceChildren(elements.welcomeMessage);
+    elements.welcomeMessage.hidden = false;
+    elements.welcomeMessage.querySelector('p').textContent = channel
+      ? 'Messages received on this channel will appear here.'
+      : 'Connect a device and select a channel to prepare your first message.';
+    document.querySelector('#message-count').textContent = '0 RECEIVED';
+    return;
+  }
+  elements.messagesArea.classList.add('has-messages');
+  elements.welcomeMessage.hidden = true;
+  const fragment = document.createDocumentFragment();
+  for (const entry of entries.slice(-100)) {
+    const card = document.createElement('article');
+    card.className = 'preview-card';
+    const meta = document.createElement('div');
+    meta.className = 'preview-meta';
+    const sender = document.createElement('strong');
+    sender.textContent = entry.sender || (entry.incoming ? 'Mesh node' : 'You');
+    const time = document.createElement('time');
+    time.dateTime = entry.timestamp;
+    time.textContent = new Date(entry.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    meta.append(sender, time);
+    const body = document.createElement('div');
+    body.className = 'preview-body';
+    const paragraph = document.createElement('p');
+    appendFormattedText(paragraph, entry.text);
+    body.append(paragraph);
+    const status = document.createElement('p');
+    status.className = 'preview-status';
+    status.textContent = `${entry.incoming ? 'Received' : 'Sent'} via ${entry.transport}`;
+    card.append(meta, body, status);
+    fragment.append(card);
+  }
+  elements.messagesArea.replaceChildren(fragment);
+  document.querySelector('#message-count').textContent = `${entries.filter((message) => message.incoming).length} RECEIVED`;
+  elements.messagesArea.scrollTop = elements.messagesArea.scrollHeight;
+}
+
+function addMessage(entry) {
+  messages.push(entry);
+  if (messages.length > 300) messages.splice(0, messages.length - 300);
+  if (entry.transport === 'MQTT') {
+    mqttMessages.unshift(entry);
+    mqttMessages = mqttMessages.slice(0, 20);
+    renderMqttLog();
+  }
+  renderMessages();
+  if (entry.channelId === activeChannelId) renderActiveChannel();
+}
+
+function renderMqttLog() {
+  elements.mqttLog.replaceChildren();
+  if (!mqttMessages.length) {
+    const empty = document.createElement('p');
+    empty.className = 'mqtt-empty';
+    empty.textContent = 'Messages from SENG3240 will appear here when MQTT connects.';
+    elements.mqttLog.append(empty);
+    return;
+  }
+  for (const message of mqttMessages) {
+    const entry = document.createElement('article');
+    entry.className = 'mqtt-entry';
+    const heading = document.createElement('div');
+    heading.className = 'mqtt-entry-heading';
+    const topic = document.createElement('code');
+    topic.textContent = message.topic || MQTT_TOPIC;
+    const time = document.createElement('time');
+    time.textContent = new Date(message.timestamp).toLocaleTimeString();
+    heading.append(topic, time);
+    const text = document.createElement('pre');
+    text.textContent = `${message.sender}: ${message.text}`;
+    entry.append(heading, text);
+    elements.mqttLog.append(entry);
   }
 }
 
-function setConnectionMessage(message, state = '') {
-  connectionLabel.textContent = message;
-  connectionStatus.classList.toggle('connected', state === 'connected');
-  connectionStatus.classList.toggle('error', state === 'error');
+function normalizeChannelName(value) {
+  return value.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
 }
 
-function setSerialMessage(message, state = '') {
-  serialLabel.textContent = message;
-  serialStatus.classList.toggle('connected', state === 'connected');
-  serialStatus.classList.toggle('waiting', state === 'waiting');
-  serialStatus.classList.toggle('error', state === 'error');
+function openChannelDialog() {
+  elements.channelError.textContent = '';
+  elements.channelName.value = '';
+  elements.channelDialog.showModal();
+  elements.channelName.focus();
 }
 
-function resetSerialButton() {
-  serialConnectButton.disabled = false;
-  serialConnectButton.textContent = 'Connect serial';
+function createChannel(event) {
+  event.preventDefault();
+  const name = normalizeChannelName(elements.channelName.value);
+  if (!name) {
+    elements.channelError.textContent = 'Enter a channel name.';
+    return;
+  }
+  if (channels.some((channel) => channel.name === name)) {
+    elements.channelError.textContent = 'A channel with that name already exists.';
+    return;
+  }
+  const channel = { id: crypto.randomUUID(), name };
+  channels.push(channel);
+  saveChannels();
+  elements.channelDialog.close();
+  selectChannel(channel.id);
+}
+
+function insertFormatting(format) {
+  const wrappers = { bold: ['**', '**'], italic: ['_', '_'], code: ['`', '`'] };
+  const [before, after] = wrappers[format];
+  const start = elements.messageInput.selectionStart;
+  const end = elements.messageInput.selectionEnd;
+  const selected = elements.messageInput.value.slice(start, end);
+  elements.messageInput.setRangeText(`${before}${selected || 'text'}${after}`, start, end, 'select');
+  if (!selected) elements.messageInput.setSelectionRange(start + before.length, start + before.length + 4);
+  elements.messageInput.focus();
+  updateComposerState();
+}
+
+function showDeviceDialog() {
+  elements.deviceDialogCopy.textContent = 'Scan for a nearby Meshtastic radio using the local companion service.';
+  elements.deviceDialog.showModal();
+}
+
+async function scanRadios() {
+  elements.scanDevices.disabled = true;
+  elements.radioSelect.disabled = true;
+  elements.radioSelect.replaceChildren(new Option('Scanning radios…', ''));
+  setConnectionMessage('Scanning nearby Meshtastic radios…');
+  try {
+    const devices = await request('/api/devices');
+    elements.radioSelect.replaceChildren();
+    if (!devices.length) {
+      elements.radioSelect.add(new Option('No radios found', ''));
+      elements.deviceDialogCopy.textContent = 'No Meshtastic radios were found. Make sure Bluetooth is enabled and the device is awake.';
+      setConnectionMessage('No radios found');
+      return;
+    }
+    for (const device of devices) {
+      const option = new Option(`${device.name} · ${device.address}`, device.address);
+      elements.radioSelect.add(option);
+    }
+    elements.radioSelect.disabled = false;
+    elements.connectRadio.disabled = false;
+    elements.deviceDialogCopy.textContent = `${devices.length} radio${devices.length === 1 ? '' : 's'} found. Select one to connect.`;
+    setConnectionMessage('Choose a radio to connect');
+  } catch (error) {
+    elements.radioSelect.replaceChildren(new Option('Could not scan for radios', ''));
+    elements.deviceDialogCopy.textContent = `${error.message}. Start the CoolMesh companion service, then scan again.`;
+    setConnectionMessage(error.message, 'error');
+  } finally {
+    elements.scanDevices.disabled = false;
+  }
+}
+
+function connectRadioEvents() {
+  if (eventSocket) eventSocket.close();
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  eventSocket = new WebSocket(`${protocol}//${location.host}/api/events`);
+  eventSocket.addEventListener('message', (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (error) {
+      console.warn('Ignoring an invalid radio event.', error);
+      return;
+    }
+    if (data.type !== 'message') return;
+    const channel = radioChannels?.find((item) => item.index === data.channel_index);
+    if (!channel) return;
+    addMessage({
+      channelId: channel.id,
+      sender: data.sender || 'Unknown node',
+      text: data.text,
+      timestamp: data.received_at || new Date().toISOString(),
+      transport: 'LoRa',
+      incoming: true
+    });
+  });
+  eventSocket.addEventListener('close', () => {
+    if (radioConnected) showToast('Radio message stream disconnected. Reconnect the radio to resume live messages.');
+  });
+  eventSocket.addEventListener('error', () => {
+    showToast('Could not open the radio message stream.');
+  });
+}
+
+async function connectRadio() {
+  const address = elements.radioSelect.value;
+  if (!address) {
+    elements.deviceDialogCopy.textContent = 'Select a radio from the list before connecting.';
+    return;
+  }
+  elements.connectRadio.disabled = true;
+  try {
+    const result = await request('/api/connect', {
+      method: 'POST',
+      body: JSON.stringify({ address })
+    });
+    radioChannels = result.channels.map((channel) => ({
+      ...channel,
+      id: `radio:${channel.index}`
+    }));
+    radioDevice = result.device_name || address;
+    radioConnected = true;
+    elements.deviceDialog.close();
+    elements.deviceDescription.textContent = `${radioDevice} is connected. ${radioChannels.length} enabled channel${radioChannels.length === 1 ? '' : 's'} loaded.`;
+    elements.connect.querySelector('span:last-child').textContent = 'Disconnect';
+    elements.deviceAction.textContent = 'Connected';
+    setConnectionMessage(`${radioDevice} connected`, 'connected');
+    activeChannelId = radioChannels[0]?.id || null;
+    connectRadioEvents();
+    renderChannels();
+    renderActiveChannel();
+    renderMessages();
+    updateComposerState();
+  } catch (error) {
+    elements.deviceDialogCopy.textContent = error.message;
+    setConnectionMessage(error.message, 'error');
+  } finally {
+    elements.connectRadio.disabled = false;
+  }
+}
+
+async function disconnectRadio() {
+  if (eventSocket) {
+    eventSocket.close();
+    eventSocket = null;
+  }
+  radioConnected = false;
+  radioChannels = null;
+  radioDevice = null;
+  try {
+    await request('/api/disconnect', { method: 'POST', body: '{}' });
+  } catch (error) {
+    console.error('Could not disconnect the Meshtastic radio cleanly.', error);
+    setConnectionMessage(error.message, 'error');
+  }
+  elements.deviceDescription.textContent = 'Connect to a nearby Meshtastic radio to load its channels.';
+  elements.connect.querySelector('span:last-child').textContent = 'Connect device';
+  elements.deviceAction.textContent = 'Find device';
+  setConnectionMessage('No device connected');
+  activeChannelId = channels.find((channel) => channel.name === MQTT_CHANNEL)?.id || channels[0]?.id || null;
+  renderChannels();
+  renderActiveChannel();
+  renderMessages();
+  updateComposerState();
+}
+
+function decodeBase64(value) {
+  const normalized = value.trim().replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(normalized);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function expandChannelKey(value) {
+  const raw = decodeBase64(value);
+  if (raw.length === 16 || raw.length === 32) return raw;
+  if (raw.length === 1 && raw[0] !== 0) {
+    const defaultKey = Uint8Array.from([
+      0xd4, 0xf1, 0xbb, 0x3a, 0x20, 0x29, 0x07, 0x59,
+      0xf0, 0xbc, 0xff, 0xab, 0xcf, 0x4e, 0x69, 0x01
+    ]);
+    if (raw[0] > 1) defaultKey[15] = (defaultKey[15] + raw[0] - 1) & 0xff;
+    return defaultKey;
+  }
+  throw new Error('Channel key must be Base64 for 1, 16, or 32 bytes.');
+}
+
+function encodeVarint(value) {
+  const bytes = [];
+  let remaining = value >>> 0;
+  while (remaining > 0x7f) {
+    bytes.push((remaining & 0x7f) | 0x80);
+    remaining >>>= 7;
+  }
+  bytes.push(remaining);
+  return Uint8Array.from(bytes);
+}
+
+function concatBytes(...values) {
+  const result = new Uint8Array(values.reduce((length, value) => length + value.length, 0));
+  let offset = 0;
+  for (const value of values) {
+    result.set(value, offset);
+    offset += value.length;
+  }
+  return result;
+}
+
+function encodeLengthField(fieldNumber, value) {
+  return concatBytes(encodeVarint(fieldNumber * 8 + 2), encodeVarint(value.length), value);
+}
+
+function encodeFixed32Field(fieldNumber, value) {
+  const bytes = new Uint8Array(4);
+  new DataView(bytes.buffer).setUint32(0, value >>> 0, true);
+  return concatBytes(encodeVarint(fieldNumber * 8 + 5), bytes);
+}
+
+function readVarint(bytes, offset) {
+  let value = 0;
+  let multiplier = 1;
+  for (let index = 0; index < 5; index += 1) {
+    if (offset >= bytes.length) throw new Error('Incomplete protobuf varint.');
+    const byte = bytes[offset++];
+    value += (byte & 0x7f) * multiplier;
+    if (!(byte & 0x80)) return { value, offset };
+    multiplier *= 128;
+  }
+  throw new Error('Invalid protobuf varint.');
+}
+
+function parseProtobuf(bytes) {
+  const fields = new Map();
+  let offset = 0;
+  while (offset < bytes.length) {
+    const key = readVarint(bytes, offset);
+    offset = key.offset;
+    const fieldNumber = Math.floor(key.value / 8);
+    const wireType = key.value & 7;
+    if (!fieldNumber) throw new Error('Invalid protobuf field number.');
+    let value;
+    if (wireType === 0) {
+      const parsed = readVarint(bytes, offset);
+      value = parsed.value;
+      offset = parsed.offset;
+    } else if (wireType === 1) {
+      if (offset + 8 > bytes.length) throw new Error('Incomplete protobuf field.');
+      value = bytes.slice(offset, offset + 8);
+      offset += 8;
+    } else if (wireType === 2) {
+      const length = readVarint(bytes, offset);
+      offset = length.offset;
+      if (offset + length.value > bytes.length) throw new Error('Incomplete protobuf field.');
+      value = bytes.slice(offset, offset + length.value);
+      offset += length.value;
+    } else if (wireType === 5) {
+      if (offset + 4 > bytes.length) throw new Error('Incomplete protobuf field.');
+      value = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
+      offset += 4;
+    } else {
+      throw new Error(`Unsupported protobuf wire type ${wireType}.`);
+    }
+    const values = fields.get(fieldNumber) || [];
+    values.push(value);
+    fields.set(fieldNumber, values);
+  }
+  return fields;
+}
+
+function firstField(fields, number) {
+  return fields.get(number)?.[0];
+}
+
+function xorBytes(bytes) {
+  return bytes.reduce((value, byte) => value ^ byte, 0);
+}
+
+function channelHash(key) {
+  return xorBytes(new TextEncoder().encode(MQTT_CHANNEL)) ^ xorBytes(key);
+}
+
+async function cryptPayload(key, packetId, fromNode, bytes) {
+  const nonce = new Uint8Array(16);
+  const view = new DataView(nonce.buffer);
+  view.setUint32(0, packetId >>> 0, true);
+  view.setUint32(8, fromNode >>> 0, true);
+  const cryptoKey = await crypto.subtle.importKey('raw', key, 'AES-CTR', false, ['encrypt', 'decrypt']);
+  return new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-CTR', counter: nonce, length: 64 },
+    cryptoKey,
+    bytes
+  ));
+}
+
+function fixed32Value(value) {
+  if (typeof value === 'number') return value >>> 0;
+  if (!(value instanceof Uint8Array) || value.length < 4) throw new Error('Invalid fixed32 field.');
+  return new DataView(value.buffer, value.byteOffset, 4).getUint32(0, true);
+}
+
+async function decodeMeshtasticText(payload) {
+  const envelope = parseProtobuf(payload);
+  const packetBytes = firstField(envelope, 1);
+  if (!(packetBytes instanceof Uint8Array)) return null;
+  const packet = parseProtobuf(packetBytes);
+  const from = fixed32Value(firstField(packet, 1));
+  const packetId = fixed32Value(firstField(packet, 6));
+  const encrypted = firstField(packet, 5);
+  const unencrypted = firstField(packet, 4);
+  const dataBytes = encrypted instanceof Uint8Array
+    ? await cryptPayload(expandChannelKey(mqttKey), packetId, from, encrypted)
+    : unencrypted;
+  if (!(dataBytes instanceof Uint8Array)) return null;
+  const data = parseProtobuf(dataBytes);
+  if (firstField(data, 1) !== 1) return null;
+  const text = firstField(data, 2);
+  if (!(text instanceof Uint8Array)) return null;
+  return {
+    sender: `!${from.toString(16).padStart(8, '0')}`,
+    text: new TextDecoder().decode(text)
+  };
+}
+
+async function createMeshtasticTextPacket(text) {
+  const textBytes = new TextEncoder().encode(text);
+  if (textBytes.length > 233) throw new Error('Message exceeds the 233-byte Meshtastic limit.');
+  const key = expandChannelKey(mqttKey);
+  const from = Number.parseInt(mqttNodeId, 16) >>> 0;
+  const packetId = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
+  const data = concatBytes(
+    encodeVarint(8),
+    encodeVarint(1),
+    encodeLengthField(2, textBytes)
+  );
+  const encrypted = await cryptPayload(key, packetId, from, data);
+  const packet = concatBytes(
+    encodeFixed32Field(1, from),
+    encodeFixed32Field(2, 0xffffffff),
+    encodeVarint(24),
+    encodeVarint(channelHash(key)),
+    encodeLengthField(5, encrypted),
+    encodeFixed32Field(6, packetId),
+    encodeVarint(72),
+    encodeVarint(3),
+    encodeVarint(120),
+    encodeVarint(3)
+  );
+  const nodeId = `!${mqttNodeId}`;
+  return {
+    bytes: concatBytes(
+      encodeLengthField(1, packet),
+      encodeLengthField(2, new TextEncoder().encode(MQTT_CHANNEL)),
+      encodeLengthField(3, new TextEncoder().encode(nodeId))
+    ),
+    nodeId,
+    topic: `${MQTT_TOPIC}/${nodeId}`
+  };
+}
+
+function setMqttStatus(message, state = '') {
+  elements.mqttLabel.textContent = message;
+  elements.mqttStatus.classList.toggle('connected', state === 'connected');
+  elements.mqttStatus.classList.toggle('error', state === 'error');
+  updateComposerState();
+}
+
+function openMqttKeyDialog() {
+  elements.mqttKeyInput.value = '';
+  elements.mqttKeyError.textContent = '';
+  elements.mqttKeyDialog.showModal();
+  elements.mqttKeyInput.focus();
+}
+
+function connectMqtt() {
+  if (mqttClient?.connected) return;
+  if (!window.mqtt?.connect) {
+    setMqttStatus('MQTT library could not be loaded.', 'error');
+    return;
+  }
+  try {
+    mqttKey = localStorage.getItem(MQTT_KEY_STORAGE_KEY) || '';
+  } catch (error) {
+    setMqttStatus('Browser storage unavailable.', 'error');
+    showToast(`Could not read the saved channel key: ${error.message}`);
+    return;
+  }
+  if (!mqttKey) {
+    setMqttStatus('Channel key required');
+    openMqttKeyDialog();
+    return;
+  }
+  try {
+    expandChannelKey(mqttKey);
+  } catch (error) {
+    setMqttStatus('Invalid channel key', 'error');
+    showToast(error.message);
+    openMqttKeyDialog();
+    return;
+  }
+  setMqttStatus('Connecting to MQTT broker…');
+  elements.mqttConnect.disabled = true;
+  try {
+    mqttClient = window.mqtt.connect(MQTT_URL, {
+      clientId: `coolmesh-${mqttNodeId}`,
+      clean: true,
+      connectTimeout: 10000,
+      reconnectPeriod: 3000,
+      username: MQTT_USERNAME,
+      password: MQTT_PASSWORD
+    });
+  } catch (error) {
+    elements.mqttConnect.disabled = false;
+    setMqttStatus(error.message || 'Could not connect to MQTT.', 'error');
+    return;
+  }
+  mqttClient.on('connect', () => {
+    elements.mqttConnect.disabled = false;
+    elements.mqttConnect.textContent = 'Disconnect';
+    setMqttStatus(`Connected · ${MQTT_CHANNEL}`, 'connected');
+    subscribeToActiveChannel();
+    if (transportMode === 'mqtt') setConnectionMessage(`MQTT connected · ${MQTT_CHANNEL}`, 'connected');
+  });
+  mqttClient.on('message', (topic, payload) => {
+    void decodeMeshtasticText(new Uint8Array(payload))
+      .then((decoded) => {
+        if (!decoded || decoded.sender === `!${mqttNodeId}`) return;
+        const channel = channels.find((item) => item.name === MQTT_CHANNEL) || channels[0];
+        if (!channel) return;
+        addMessage({
+          channelId: channel.id,
+          sender: decoded.sender,
+          text: decoded.text,
+          timestamp: new Date().toISOString(),
+          transport: 'MQTT',
+          incoming: true,
+          topic
+        });
+      })
+      .catch((error) => {
+        console.warn('Could not decode an MQTT packet.', error);
+        showToast('Could not decode an MQTT message. Check the SENG3240 key.');
+      });
+  });
+  mqttClient.on('error', (error) => setMqttStatus(`MQTT error: ${error.message}`, 'error'));
+  mqttClient.on('close', () => {
+    if (!mqttClient) return;
+    mqttSubscribedTopic = null;
+    elements.mqttConnect.disabled = false;
+    elements.mqttConnect.textContent = 'Reconnect';
+    setMqttStatus('MQTT disconnected');
+  });
+  mqttClient.on('offline', () => setMqttStatus('MQTT broker offline', 'error'));
+  mqttClient.on('reconnect', () => setMqttStatus('Reconnecting to MQTT broker…'));
+}
+
+function disconnectMqtt() {
+  const client = mqttClient;
+  mqttClient = null;
+  mqttSubscribedTopic = null;
+  if (client) client.end(true);
+  elements.mqttConnect.disabled = false;
+  elements.mqttConnect.textContent = 'Reconnect';
+  setMqttStatus('MQTT disconnected');
+}
+
+function subscribeToActiveChannel() {
+  if (!mqttClient?.connected) return;
+  const topic = `${MQTT_TOPIC}/+`;
+  if (mqttSubscribedTopic === topic) return;
+  if (mqttSubscribedTopic) mqttClient.unsubscribe(mqttSubscribedTopic);
+  mqttClient.subscribe(topic, { qos: 0 }, (error) => {
+    if (error) {
+      setMqttStatus(`Subscription failed: ${error.message}`, 'error');
+      return;
+    }
+    mqttSubscribedTopic = topic;
+    setMqttStatus(`Connected · ${MQTT_CHANNEL}`, 'connected');
+  });
+}
+
+function setTransportMode(mode, persist = true) {
+  transportMode = mode;
+  elements.transportToggle.checked = mode === 'mqtt';
+  elements.loraLabel.classList.toggle('active', mode === 'lora');
+  elements.mqttToggleLabel.classList.toggle('active', mode === 'mqtt');
+  elements.mqttCard.classList.toggle('transport-hidden', mode !== 'mqtt');
+  if (persist) {
+    try {
+      localStorage.setItem(TRANSPORT_STORAGE_KEY, mode);
+    } catch (error) {
+      console.error('Could not save the selected transport.', error);
+    }
+  }
+  if (mode === 'mqtt') {
+    activeChannelId = channels.find((channel) => channel.name === MQTT_CHANNEL)?.id || channels[0]?.id || null;
+    if (!mqttClient?.connected) connectMqtt();
+  } else {
+    activeChannelId = radioChannels?.[0]?.id || null;
+    if (!radioConnected) setConnectionMessage('No device connected');
+  }
+  renderChannels();
+  renderActiveChannel();
+  renderMessages();
+  updateComposerState();
+}
+
+async function publishMqttText(text) {
+  if (!mqttClient?.connected) throw new Error('Connect to MQTT before sending.');
+  if (!text.trim()) return;
+  const packet = await createMeshtasticTextPacket(text.trim());
+  await new Promise((resolve, reject) => {
+    mqttClient.publish(packet.topic, packet.bytes, { qos: 0, retain: false }, (error) => {
+      if (error) reject(new Error(`MQTT send failed: ${error.message}`));
+      else resolve();
+    });
+  });
+  const channel = channels.find((item) => item.name === MQTT_CHANNEL) || channels[0];
+  addMessage({
+    channelId: channel?.id,
+    sender: packet.nodeId,
+    text: text.trim(),
+    timestamp: new Date().toISOString(),
+    transport: 'MQTT',
+    incoming: false,
+    topic: packet.topic
+  });
+}
+
+async function sendToChannel(channel, text) {
+  if (transportMode === 'mqtt') {
+    if (channel.name !== MQTT_CHANNEL) {
+      throw new Error(`MQTT currently supports only the ${MQTT_CHANNEL} channel.`);
+    }
+    await publishMqttText(text);
+    return;
+  }
+  if (!radioConnected || !Number.isInteger(channel.index)) {
+    throw new Error('Connect a Meshtastic radio and select one of its enabled channels.');
+  }
+  await request('/api/send', {
+    method: 'POST',
+    body: JSON.stringify({ channel_index: channel.index, text })
+  });
+  addMessage({
+    channelId: channel.id,
+    sender: 'You',
+    text,
+    timestamp: new Date().toISOString(),
+    transport: 'LoRa',
+    incoming: false
+  });
+}
+
+async function sendMessage(text, input) {
+  const channel = selectedChannel();
+  if (!channel || !text.trim()) return;
+  try {
+    await sendToChannel(channel, text.trim());
+    input.value = '';
+    updateComposerState();
+  } catch (error) {
+    showToast(error.message || 'Message could not be sent.');
+  }
+}
+
+async function handleMainSend(event) {
+  event.preventDefault();
+  await sendMessage(elements.messageInput.value, elements.messageInput);
+}
+
+async function handleMqttSend() {
+  await sendMessage(elements.mqttMessage.value, elements.mqttMessage);
 }
 
 async function monitorSerialPort(port) {
@@ -216,16 +1023,21 @@ async function monitorSerialPort(port) {
     while (port.readable && serialPort === port) {
       const reader = port.readable.getReader();
       serialReader = reader;
-
       try {
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
           if (value?.length) {
-            setSerialMessage('Receiving serial data', 'connected');
+            elements.serialStatus.classList.add('connected');
+            elements.serialStatus.classList.remove('waiting');
+            elements.serialLabel.textContent = 'Receiving serial data';
             clearTimeout(serialActivityTimeout);
             serialActivityTimeout = setTimeout(() => {
-              if (serialPort === port) setSerialMessage('Port open; no recent data', 'waiting');
+              if (serialPort === port) {
+                elements.serialStatus.classList.remove('connected');
+                elements.serialStatus.classList.add('waiting');
+                elements.serialLabel.textContent = 'Port open; no recent data';
+              }
             }, 3000);
           }
         }
@@ -237,16 +1049,17 @@ async function monitorSerialPort(port) {
   } catch (error) {
     if (serialPort === port) {
       console.error('Serial port read failed.', error);
-      setSerialMessage(error.message || 'Could not read from the serial port.', 'error');
+      elements.serialLabel.textContent = error.message || 'Could not read from the serial port.';
+      elements.serialStatus.classList.add('error');
     }
   } finally {
     if (serialPort === port) {
       serialPort = null;
       clearTimeout(serialActivityTimeout);
-      resetSerialButton();
-      if (!serialStatus.classList.contains('error')) {
-        setSerialMessage('Serial port disconnected');
-      }
+      elements.serialConnect.disabled = false;
+      elements.serialConnect.textContent = 'Connect serial';
+      elements.serialStatus.classList.remove('connected', 'waiting');
+      if (!elements.serialStatus.classList.contains('error')) elements.serialLabel.textContent = 'Serial port disconnected';
       try {
         await port.close();
       } catch (error) {
@@ -258,715 +1071,143 @@ async function monitorSerialPort(port) {
 
 async function connectSerialDevice() {
   if (serialPort) {
-    await disconnectSerialDevice();
+    const port = serialPort;
+    serialPort = null;
+    clearTimeout(serialActivityTimeout);
+    try {
+      if (serialReader) await serialReader.cancel();
+      await serialReadTask;
+      await port.close();
+      elements.serialLabel.textContent = 'Serial port disconnected';
+    } catch (error) {
+      console.error('Serial port disconnect failed.', error);
+      elements.serialLabel.textContent = error.message || 'Could not close the serial port.';
+      elements.serialStatus.classList.add('error');
+    } finally {
+      elements.serialConnect.disabled = false;
+      elements.serialConnect.textContent = 'Connect serial';
+      serialReader = null;
+      serialReadTask = null;
+      elements.serialStatus.classList.remove('connected', 'waiting');
+    }
     return;
   }
-
-  if (!window.isSecureContext) {
-    setSerialMessage('Open this app over HTTPS or localhost.', 'error');
+  if (!window.isSecureContext || !navigator.serial) {
+    elements.serialLabel.textContent = 'Web Serial requires a supported browser and secure context.';
+    elements.serialStatus.classList.add('error');
     return;
   }
-  if (!navigator.serial) {
-    setSerialMessage('Web Serial is unavailable in this browser.', 'error');
-    return;
-  }
-
-  const baudRate = Number(serialBaudRateInput.value);
+  const baudRate = Number(elements.serialBaudRate.value);
   if (!Number.isInteger(baudRate) || baudRate < 1) {
-    setSerialMessage('Enter a valid baud rate.', 'error');
-    serialBaudRateInput.focus();
+    elements.serialLabel.textContent = 'Enter a valid baud rate.';
+    elements.serialStatus.classList.add('error');
+    elements.serialBaudRate.focus();
     return;
   }
-
-  serialConnectButton.disabled = true;
-  setSerialMessage('Choose the Arduino COM port in the browser prompt…');
-
+  elements.serialConnect.disabled = true;
+  elements.serialLabel.textContent = 'Choose a port in the browser prompt…';
+  elements.serialStatus.classList.remove('error', 'connected', 'waiting');
   try {
     const port = await navigator.serial.requestPort();
     await port.open({ baudRate });
     serialPort = port;
-    serialConnectButton.textContent = 'Disconnect serial';
-    setSerialMessage('Port open; waiting for data', 'waiting');
+    elements.serialConnect.disabled = false;
+    elements.serialConnect.textContent = 'Disconnect serial';
+    elements.serialLabel.textContent = 'Port open; waiting for data';
+    elements.serialStatus.classList.add('waiting');
     serialReadTask = monitorSerialPort(port);
   } catch (error) {
-    if (error.name === 'NotFoundError') {
-      setSerialMessage('No serial port selected');
-    } else {
-      console.error('Serial port connection failed.', error);
-      setSerialMessage(error.message || 'Could not open the serial port.', 'error');
-    }
-    resetSerialButton();
+    elements.serialConnect.disabled = false;
+    elements.serialLabel.textContent = error.name === 'NotFoundError' ? 'No serial port selected' : error.message;
+    elements.serialStatus.classList.add('error');
   }
 }
 
-async function disconnectSerialDevice() {
-  const port = serialPort;
-  if (!port) return;
-
-  serialConnectButton.disabled = true;
-  serialPort = null;
-  clearTimeout(serialActivityTimeout);
-  try {
-    if (serialReader) await serialReader.cancel();
-    await serialReadTask;
-    await port.close();
-    setSerialMessage('Serial port disconnected');
-  } catch (error) {
-    console.error('Serial port disconnect failed.', error);
-    setSerialMessage(error.message || 'Could not close the serial port.', 'error');
-  } finally {
-    serialReader = null;
-    serialReadTask = null;
-    resetSerialButton();
-  }
-}
-
-function setMqttMessage(message, state = '') {
-  mqttLabel.textContent = message;
-  mqttStatus.classList.toggle('connected', state === 'connected');
-  mqttStatus.classList.toggle('error', state === 'error');
-}
-
-function getMqttTopicPrefix() {
-  return MQTT_ROOT;
-}
-
-function getChannelTopic(channel) {
-  return `${MQTT_ROOT}/2/e/${MQTT_CHANNEL}/!${nodeIdentity.nodeId}`;
-}
-
-function subscribeToActiveChannel() {
-  if (!mqttClient?.connected) return;
-  const channel = channels.find((entry) => entry.id === activeChannelId);
-  if (!channel) return;
-
-  const channelName = MQTT_CHANNEL;
-  const wildcardTopic = `${getMqttTopicPrefix()}/2/e/${channelName}/#`;
-
-  if (mqttSubscribedTopic && mqttSubscribedTopic !== wildcardTopic) {
-    mqttClient.unsubscribe(mqttSubscribedTopic, (error) => {
-      if (error) console.error('Could not unsubscribe from MQTT topic.', error);
-    });
-  }
-
-  function encodeProtobufVarint(value) {
-    const bytes = [];
-    let remaining = value >>> 0;
-    while (remaining > 0x7f) {
-      bytes.push((remaining & 0x7f) | 0x80);
-      remaining = Math.floor(remaining / 128);
-    }
-    bytes.push(remaining);
-    return new Uint8Array(bytes);
-  }
-
-  function concatBytes(...arrays) {
-    const length = arrays.reduce((total, array) => total + array.length, 0);
-    const result = new Uint8Array(length);
-    let offset = 0;
-    arrays.forEach((array) => {
-      result.set(array, offset);
-      offset += array.length;
-    });
-    return result;
-  }
-
-  function encodeProtobufBytes(fieldNumber, value) {
-    const key = encodeProtobufVarint(fieldNumber * 8 + 2);
-    return concatBytes(key, encodeProtobufVarint(value.length), value);
-  }
-
-  function encodeProtobufVarintField(fieldNumber, value) {
-    if (!value) return new Uint8Array();
-    return concatBytes(encodeProtobufVarint(fieldNumber * 8), encodeProtobufVarint(value));
-  }
-
-  function encodeFixed32Field(fieldNumber, value) {
-    return concatBytes(
-      encodeProtobufVarint(fieldNumber * 8 + 5),
-      new Uint8Array([
-        value & 0xff,
-        (value >>> 8) & 0xff,
-        (value >>> 16) & 0xff,
-        (value >>> 24) & 0xff
-      ])
-    );
-  }
-
-  function base64ToBytes(value) {
-    const normalized = value.trim().replace(/-/g, '+').replace(/_/g, '/');
-    const binary = atob(normalized);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  }
-
-  function xorChannelHash(bytes) {
-    let result = 0;
-    bytes.forEach((byte) => {
-      result ^= byte;
-    });
-    return result;
-  }
-
-  function generateChannelHash(channelName, psk) {
-    return xorChannelHash(new TextEncoder().encode(channelName)) ^ xorChannelHash(psk);
-  }
-
-  async function aesCtrCrypt(keyBytes, nonce, plaintext) {
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-CTR' }, false, ['encrypt', 'decrypt']);
-    const buffer = await crypto.subtle.encrypt(
-      { name: 'AES-CTR', counter: nonce, length: 64 },
-      key,
-      plaintext
-    );
-    return new Uint8Array(buffer);
-  }
-
-  function readProtobufVarint(bytes, offset) {
-    let value = 0;
-    let multiplier = 1;
-    while (offset < bytes.length) {
-      const byte = bytes[offset];
-      offset += 1;
-      value += (byte & 0x7f) * multiplier;
-      multiplier *= 128;
-      if ((byte & 0x80) === 0) return { value, offset };
-    }
-    throw new Error('Invalid protobuf varint.');
-  }
-
-  function parseProtobufFields(bytes) {
-    const fields = [];
-    let offset = 0;
-    while (offset < bytes.length) {
-      const key = readProtobufVarint(bytes, offset);
-      offset = key.offset;
-      const fieldNumber = Math.floor(key.value / 8);
-      const wireType = key.value % 8;
-      if (wireType === 0) {
-        const value = readProtobufVarint(bytes, offset);
-        offset = value.offset;
-        fields.push({ fieldNumber, wireType, value: value.value });
-      } else if (wireType === 2) {
-        const length = readProtobufVarint(bytes, offset);
-        offset = length.offset;
-        const value = bytes.slice(offset, offset + length.value);
-        offset += length.value;
-        fields.push({ fieldNumber, wireType, value });
-      } else if (wireType === 5) {
-        fields.push({ fieldNumber, wireType, value: bytes.slice(offset, offset + 4) });
-        offset += 4;
-      } else {
-        throw new Error(`Unsupported protobuf wire type: ${wireType}`);
-      }
-    }
-    return fields;
-  }
-
-  async function decryptMeshtasticEnvelope(payload) {
-    const psk = base64ToBytes(MQTT_PSK);
-    if (psk.length !== 32) return null;
-    const envelope = parseProtobufFields(payload);
-    const packetField = envelope.find((field) => field.fieldNumber === 1 && field.wireType === 2);
-    if (!packetField) return null;
-    const packet = parseProtobufFields(packetField.value);
-    const idField = packet.find((field) => field.fieldNumber === 6);
-    const fromField = packet.find((field) => field.fieldNumber === 1);
-    const dataField = packet.find((field) => field.fieldNumber === 5 && field.wireType === 2);
-    if (!idField || !fromField || !dataField) return null;
-
-    const nonce = new Uint8Array(16);
-    const packetId = idField.value instanceof Uint8Array
-      ? new DataView(idField.value.buffer, idField.value.byteOffset, 4).getUint32(0, true)
-      : idField.value >>> 0;
-    const fromNum = fromField.value instanceof Uint8Array
-      ? new DataView(fromField.value.buffer, fromField.value.byteOffset, 4).getUint32(0, true)
-      : fromField.value >>> 0;
-    nonce.set([
-      packetId & 0xff,
-      (packetId >>> 8) & 0xff,
-      (packetId >>> 16) & 0xff,
-      (packetId >>> 24) & 0xff,
-      fromNum & 0xff,
-      (fromNum >>> 8) & 0xff,
-      (fromNum >>> 16) & 0xff,
-      (fromNum >>> 24) & 0xff
-    ]);
-    const decryptedData = await aesCtrCrypt(psk, nonce, dataField.value);
-    const data = parseProtobufFields(decryptedData);
-    const payloadField = data.find((field) => field.fieldNumber === 2 && field.wireType === 2);
-    return payloadField ? new TextDecoder().decode(payloadField.value) : null;
-  }
-
-  async function createMeshtasticEnvelope(jsonText) {
-    const nodeIdHex = nodeIdentity.nodeId;
-    const psk = base64ToBytes(MQTT_PSK);
-    if (psk.length !== 32) {
-      throw new Error('Channel PSK must decode to exactly 32 bytes.');
-    }
-
-    const fromNum = Number.parseInt(nodeIdHex, 16) >>> 0;
-    const packetId = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
-    const channelName = MQTT_CHANNEL;
-    const channelHash = generateChannelHash(channelName, psk);
-
-    const nonce = new Uint8Array(16);
-    nonce.set(new Uint8Array([
-      packetId & 0xff,
-      (packetId >>> 8) & 0xff,
-      (packetId >>> 16) & 0xff,
-      (packetId >>> 24) & 0xff,
-      fromNum & 0xff,
-      (fromNum >>> 8) & 0xff,
-      (fromNum >>> 16) & 0xff,
-      (fromNum >>> 24) & 0xff
-    ]));
-
-    const plaintext = new TextEncoder().encode(jsonText);
-    const ciphertext = await aesCtrCrypt(psk, nonce, plaintext);
-    const data = concatBytes(
-      encodeProtobufVarintField(1, 1),
-      encodeProtobufBytes(2, plaintext)
-    );
-    const meshPacket = concatBytes(
-      encodeFixed32Field(1, fromNum),
-      encodeFixed32Field(2, 0xffffffff),
-      encodeProtobufVarintField(3, channelHash),
-      encodeProtobufBytes(5, await aesCtrCrypt(psk, nonce, data)),
-      encodeFixed32Field(6, packetId),
-      encodeProtobufVarintField(9, 3),
-      encodeProtobufVarintField(15, 3)
-    );
-    const envelope = concatBytes(
-      encodeProtobufBytes(1, meshPacket),
-      encodeProtobufBytes(2, new TextEncoder().encode(channelName)),
-      encodeProtobufBytes(3, new TextEncoder().encode(`!${nodeIdHex}`))
-    );
-
-    return { envelope, packetId, channelName };
-  }
-
-  const topic = wildcardTopic;
-  mqttSubscribedTopic = topic;
-  mqttClient.subscribe(topic, { qos: 0 }, (error) => {
-    if (error) {
-      console.error('Could not subscribe to MQTT topic.', error);
-      setMqttMessage(error.message || 'Could not subscribe to channel topic.', 'error');
-    } else {
-      setMqttMessage(`Connected · ${topic}`, 'connected');
-    }
-  });
-}
-
-async function connectMqtt() {
-  if (mqttClient?.connected) {
-    mqttClient.end(true);
-    mqttClient = null;
-    mqttSubscribedTopic = null;
-    setMqttMessage('MQTT disconnected');
-    mqttConnectButton.textContent = 'Reconnect';
-    updateComposerState();
-    return;
-  }
-  if (!window.mqtt?.connect) {
-    setMqttMessage('MQTT library could not be loaded.', 'error');
-    return;
-  }
-
-  mqttConnectButton.disabled = true;
-  setMqttMessage('Connecting to MQTT broker…');
-
-  const options = {
-    clientId: `coolmesh-${nodeIdentity.nodeId}`,
-    clean: true,
-    connectTimeout: 10000,
-    reconnectPeriod: 3000,
-    username: MQTT_USERNAME,
-    password: MQTT_PASSWORD
-  };
-
-  try {
-    mqttClient = window.mqtt.connect(MQTT_URL, options);
-  } catch (error) {
-    console.error('Could not create the MQTT connection.', error);
-    setMqttMessage(error.message || 'Could not connect to MQTT.', 'error');
-    mqttConnectButton.disabled = false;
-    return;
-  }
-
-  mqttClient.on('connect', () => {
-    mqttConnectButton.disabled = false;
-    mqttConnectButton.textContent = 'Reconnect';
-    setMqttMessage(`Connected · ${MQTT_CHANNEL}`, 'connected');
-    subscribeToActiveChannel();
-    connectionLabel.textContent = `MQTT connected · ${MQTT_CHANNEL}`;
-    connectionStatus.classList.add('connected');
-    transportToggle.checked = true;
-    transportMode = 'mqtt';
-    updateComposerState();
-  });
-
-  mqttClient.on('message', async (topic, payload) => {
-    let data;
-    let incomingText = '';
-    try {
-      incomingText = await decryptMeshtasticEnvelope(new Uint8Array(payload));
-      data = incomingText ? JSON.parse(incomingText) : null;
-    } catch (error) {
-      console.warn('Could not decrypt MQTT Meshtastic payload.', error);
-      data = null;
-    }
-    if (!data) {
-      incomingText = payload.toString();
-      data = { text: incomingText, timestamp: new Date().toISOString(), from: 'MQTT' };
-    } else if (Array.isArray(data.data_packs) && data.data_packs.length) {
-      incomingText = data.data_packs.map((pack) =>
-        typeof pack.value === 'string' ? pack.value : JSON.stringify(pack.value)
-      ).join('\n');
-    } else {
-      incomingText = typeof data.text === 'string' ? data.text : incomingText;
-    }
-    latestPreview = {
-      text: incomingText,
-      timestamp: data.timestamp || new Date().toISOString(),
-      transmitted: true,
-      incoming: true,
-      topic
-    };
-    renderPreview();
-  });
-
-  mqttClient.on('error', (error) => {
-    console.error('MQTT connection error.', error);
-    setMqttMessage(error.message || 'MQTT connection error.', 'error');
-  });
-
-  mqttClient.on('close', () => {
-    if (!mqttClient) return;
-    mqttSubscribedTopic = null;
-    mqttConnectButton.disabled = false;
-    mqttConnectButton.textContent = 'Reconnect';
-    setMqttMessage('MQTT disconnected');
-    updateComposerState();
-  });
-
-  mqttClient.on('offline', () => {
-    setMqttMessage('MQTT broker offline', 'error');
-  });
-
-  mqttClient.on('reconnect', () => {
-    mqttConnectButton.disabled = false;
-    setMqttMessage('Reconnecting to MQTT broker…');
-  });
-}
-
-function setConnectedDevice(device, server) {
-  bluetoothDevice = device;
-  gattServer = server;
-  setConnectionMessage(device.name || 'Bluetooth device connected', 'connected');
-  deviceDescription.textContent = `${device.name || 'Bluetooth device'} is connected over Bluetooth LE.`;
-  connectButton.querySelector('span:last-child').textContent = 'Disconnect';
-  deviceAction.textContent = 'Connected';
-  deviceDialog.close();
-  device.addEventListener('gattserverdisconnected', handleDisconnect);
-  updateComposerState();
-}
-
-function handleDisconnect() {
-  gattServer = null;
-  setConnectionMessage('Device disconnected');
-  deviceDescription.textContent = 'Connect over Bluetooth Low Energy to get started.';
-  connectButton.querySelector('span:last-child').textContent = 'Connect device';
-  deviceAction.textContent = 'Find device';
-  updateComposerState();
-}
-
-async function connectDevice() {
-  if (!window.isSecureContext) {
-    setConnectionMessage('Open this app over HTTPS or localhost.', 'error');
-    deviceDescription.textContent = 'Bluetooth access is blocked on this page because it is not in a secure context.';
-    deviceDialogCopy.textContent = 'Bluetooth access requires a secure page. Open this app over HTTPS or localhost, then try again.';
-    return;
-  }
-
-  if (!navigator.bluetooth) {
-    setConnectionMessage('This browser does not support Web Bluetooth.', 'error');
-    deviceDescription.textContent = 'Try a Web Bluetooth-compatible browser, such as desktop Chrome or Edge.';
-    deviceDialogCopy.textContent = 'This browser does not support Web Bluetooth. Try a compatible desktop browser, such as Chrome or Edge.';
-    return;
-  }
-
-  scanDevicesButton.disabled = true;
-  deviceDialogCopy.textContent = 'Looking for nearby Bluetooth devices… Choose your device in the browser picker.';
-  setConnectionMessage('Choose a device in the browser prompt…');
-
-  try {
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true
-    });
-
-    if (!device.gatt) {
-      throw new Error('The selected device does not support a GATT connection.');
-    }
-
-    const server = await device.gatt.connect();
-    setConnectedDevice(device, server);
-  } catch (error) {
-    if (error.name === 'NotFoundError') {
-      setConnectionMessage('No device selected.');
-      deviceDialogCopy.textContent = 'No device was selected. Try again when your device is nearby and ready to connect.';
-    } else {
-      console.error('Bluetooth connection failed.', error);
-      setConnectionMessage(error.message || 'Could not connect to the device.', 'error');
-      deviceDescription.textContent = 'Check that the device is nearby and available, then try again.';
-      deviceDialogCopy.textContent = error.message || 'Could not connect. Check that the device is nearby and available, then try again.';
-    }
-  } finally {
-    scanDevicesButton.disabled = false;
-  }
-}
-
-function disconnectDevice() {
-  if (bluetoothDevice?.gatt?.connected) {
-    bluetoothDevice.gatt.disconnect();
-  }
-  handleDisconnect();
-}
-
-function openChannelDialog() {
-  dialogError.textContent = '';
-  channelNameInput.value = '';
-  channelDialog.showModal();
-  channelNameInput.focus();
-}
-
-function createChannel(event) {
+function saveMqttKey(event) {
   event.preventDefault();
-  const name = normalizeChannelName(channelNameInput.value);
-  if (!name) {
-    dialogError.textContent = 'Enter a channel name.';
-    return;
-  }
-  if (channels.some((channel) => channel.name === name)) {
-    dialogError.textContent = 'A channel with that name already exists.';
-    return;
-  }
-
-  const channel = { id: crypto.randomUUID(), name };
-  channels.push(channel);
-  saveChannels();
-  channelDialog.close();
-  selectChannel(channel.id);
-}
-
-function insertFormatting(format) {
-  const wrappers = { bold: ['**', '**'], italic: ['_', '_'], code: ['`', '`'] };
-  const [before, after] = wrappers[format];
-  const start = messageInput.selectionStart;
-  const end = messageInput.selectionEnd;
-  const selectedText = messageInput.value.slice(start, end);
-
-  messageInput.setRangeText(`${before}${selectedText || 'text'}${after}`, start, end, 'select');
-  if (!selectedText) {
-    messageInput.setSelectionRange(start + before.length, start + before.length + 4);
-  }
-  messageInput.focus();
-  updateComposerState();
-}
-
-function appendFormattedText(parent, text) {
-  const pattern = /(\*\*[^*\n]+\*\*|_[^_\n]+_|`[^`\n]+`)/g;
-  let cursor = 0;
-  let match;
-
-  while ((match = pattern.exec(text)) !== null) {
-    parent.append(document.createTextNode(text.slice(cursor, match.index)));
-    const token = match[0];
-    const element = token.startsWith('**')
-      ? document.createElement('strong')
-      : token.startsWith('_')
-        ? document.createElement('em')
-        : document.createElement('code');
-    element.textContent = token.startsWith('**')
-      ? token.slice(2, -2)
-      : token.slice(1, -1);
-    parent.append(element);
-    cursor = pattern.lastIndex;
-  }
-  parent.append(document.createTextNode(text.slice(cursor)));
-}
-
-function renderPreview() {
-  if (!latestPreview) {
-    messagesArea.replaceChildren(welcomeMessage);
-    welcomeMessage.hidden = false;
-    return;
-  }
-
-  welcomeMessage.hidden = true;
-  const wrapper = document.createElement('div');
-  const label = document.createElement('p');
-  const card = document.createElement('div');
-  const meta = document.createElement('div');
-  const author = document.createElement('strong');
-  const timestamp = document.createElement('time');
-  const body = document.createElement('div');
-  const paragraph = document.createElement('p');
-  const status = document.createElement('p');
-  const statusIcon = document.createElement('span');
-
-  wrapper.className = 'message-preview';
-  label.className = 'preview-label';
-  label.textContent = 'Prepared message preview';
-  card.className = 'preview-card';
-  meta.className = 'preview-meta';
-  author.textContent = 'You';
-  timestamp.dateTime = latestPreview.timestamp;
-  timestamp.textContent = new Date(latestPreview.timestamp).toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit'
-  });
-  meta.append(author, timestamp);
-  body.className = 'preview-body';
-  appendFormattedText(paragraph, latestPreview.text);
-  body.append(paragraph);
-  status.className = 'preview-status';
-  if (latestPreview.transmitted) {
-    statusIcon.textContent = latestPreview.incoming ? '↓' : '✓';
-    status.style.color = '#b7fa74';
-    status.append(statusIcon, document.createTextNode(
-      latestPreview.incoming
-        ? `Received through MQTT on ${latestPreview.topic}`
-        : `Published through MQTT to ${latestPreview.topic}`
-    ));
-  } else {
-    statusIcon.textContent = 'ⓘ';
-    status.append(statusIcon, document.createTextNode('Not transmitted: add your mesh service and characteristic UUIDs in app.js.'));
-  }
-  card.append(meta, body, status);
-  wrapper.append(label, card);
-  messagesArea.replaceChildren(wrapper);
-}
-
-async function sendToChannel(channel, message) {
-  if (mqttClient?.connected) {
-    const topic = getChannelTopic(channel);
-    const payloadObject = {
-      node_id: nodeIdentity.nodeName,
-      timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      data_packs: [{ variable: 'text', value: message }]
-    };
-    const payload = JSON.stringify(payloadObject);
-    if (payload.length >= 237) {
-      throw new Error(`MQTT payload is ${payload.length} bytes; keep it under 237 bytes.`);
-    }
-    const { envelope } = await createMeshtasticEnvelope(payload);
-
-    await new Promise((resolve, reject) => {
-      mqttClient.publish(topic, envelope, { qos: 0, retain: false }, (error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
-    return { topic };
-  }
-
-  if (!gattServer?.connected) {
-    throw new Error('Connect a Bluetooth device or MQTT broker before sending a message.');
-  }
-
-  // TODO: Discover the device's mesh service and writable characteristic, then write the protocol payload.
-  // The mesh protocol and UUIDs are device-specific, so this starter does not send BLE data yet.
-  console.info('Mesh message payload ready for transport:', {
-    type: 'channel_message',
-    channel: { id: channel.id, name: channel.name },
-    text: message,
-    timestamp: new Date().toISOString()
-  });
-  throw new Error('Bluetooth is connected, but the mesh write is not configured yet.');
-}
-
-async function handleSend(event) {
-  event.preventDefault();
-  const channel = channels.find((entry) => entry.id === activeChannelId);
-  const text = messageInput.value.trim();
-  if (!channel || !text) return;
-  if (transportMode === 'mqtt' && !mqttClient?.connected) return;
-  if (transportMode === 'lora' && !gattServer?.connected) return;
-
-  const payload = { text, timestamp: new Date().toISOString() };
   try {
-    const transport = await sendToChannel(channel, payload.text);
-    latestPreview = {
-      ...payload,
-      transmitted: true,
-      topic: transport?.topic
-    };
-    renderPreview();
-    messageInput.value = '';
-    updateComposerState();
+    expandChannelKey(elements.mqttKeyInput.value);
+    localStorage.setItem(MQTT_KEY_STORAGE_KEY, elements.mqttKeyInput.value.trim());
+    elements.mqttKeyDialog.close();
+    mqttKey = elements.mqttKeyInput.value.trim();
+    if (mqttClient) disconnectMqtt();
+    connectMqtt();
   } catch (error) {
-    console.warn(error.message);
-    latestPreview = payload;
-    renderPreview();
+    elements.mqttKeyError.textContent = error.message || 'Could not save the channel key.';
   }
 }
 
-connectButton.addEventListener('click', () => {
-  if (gattServer?.connected) disconnectDevice();
-  else {
-    deviceDialogCopy.textContent = 'Choose a nearby Bluetooth device. Windows and your browser will show devices that are available to connect.';
-    deviceDialog.showModal();
-  }
+elements.connect.addEventListener('click', () => {
+  if (radioConnected) void disconnectRadio();
+  else showDeviceDialog();
 });
-deviceAction.addEventListener('click', () => {
-  if (gattServer?.connected) disconnectDevice();
-  else connectButton.click();
+elements.deviceAction.addEventListener('click', () => {
+  if (radioConnected) void disconnectRadio();
+  else showDeviceDialog();
 });
-scanDevicesButton.addEventListener('click', connectDevice);
-serialConnectButton.addEventListener('click', connectSerialDevice);
-mqttConnectButton.addEventListener('click', connectMqtt);
-transportToggle.addEventListener('change', () => {
-  transportMode = transportToggle.checked ? 'mqtt' : 'lora';
-  loraLabel.classList.toggle('active', transportMode === 'lora');
-  mqttLabelToggle.classList.toggle('active', transportMode === 'mqtt');
-  localStorage.setItem(TRANSPORT_STORAGE_KEY, transportMode);
-  document.querySelector('#mqtt-card')?.classList.toggle('transport-hidden', transportMode !== 'mqtt');
-
-  if (transportMode === 'mqtt') {
-    if (!mqttClient?.connected) connectMqtt();
-  } else {
-    connectionStatus.classList.remove('connected');
-    connectionLabel.textContent = gattServer?.connected
-      ? bluetoothDevice?.name || 'Bluetooth device connected'
-      : 'No device connected';
-  }
-  updateComposerState();
+elements.scanDevices.addEventListener('click', () => void scanRadios());
+elements.connectRadio.addEventListener('click', () => void connectRadio());
+elements.radioSelect.addEventListener('change', () => {
+  elements.connectRadio.disabled = !elements.radioSelect.value;
 });
-closeDeviceDialogButton.addEventListener('click', () => deviceDialog.close());
-addChannelButton.addEventListener('click', openChannelDialog);
-headerAddChannelButton.addEventListener('click', openChannelDialog);
-closeDialogButton.addEventListener('click', () => channelDialog.close());
-channelForm.addEventListener('submit', createChannel);
-messageForm.addEventListener('submit', handleSend);
-messageInput.addEventListener('input', updateComposerState);
+elements.closeDeviceDialog.addEventListener('click', () => elements.deviceDialog.close());
+elements.addChannel.addEventListener('click', openChannelDialog);
+elements.headerAddChannel.addEventListener('click', openChannelDialog);
+elements.closeChannelDialog.addEventListener('click', () => elements.channelDialog.close());
+elements.channelForm.addEventListener('submit', createChannel);
+elements.messageForm.addEventListener('submit', handleMainSend);
+elements.messageInput.addEventListener('input', updateComposerState);
+elements.clearMessages.addEventListener('click', () => {
+  const channel = selectedChannel();
+  messages = messages.filter((message) => message.channelId !== channel?.id);
+  mqttMessages = mqttMessages.filter((message) => message.channelId !== channel?.id);
+  renderMqttLog();
+  renderMessages();
+});
 document.querySelectorAll('.format-button').forEach((button) => {
   button.addEventListener('click', () => insertFormatting(button.dataset.format));
 });
-
-nodeIdentity = loadOrCreateNodeIdentity();
-transportMode = localStorage.getItem(TRANSPORT_STORAGE_KEY) || 'mqtt';
-transportToggle.checked = transportMode === 'mqtt';
-loraLabel.classList.toggle('active', transportMode === 'lora');
-mqttLabelToggle.classList.toggle('active', transportMode === 'mqtt');
-document.querySelector('#mqtt-card')?.classList.toggle('transport-hidden', transportMode !== 'mqtt');
+elements.serialConnect.addEventListener('click', () => void connectSerialDevice());
+elements.mqttConnect.addEventListener('click', () => {
+  if (mqttClient?.connected) disconnectMqtt();
+  else connectMqtt();
+});
+elements.transportToggle.addEventListener('change', () => {
+  setTransportMode(elements.transportToggle.checked ? 'mqtt' : 'lora');
+});
+elements.mqttSend.addEventListener('click', handleMqttSend);
+elements.mqttMessage.addEventListener('input', updateComposerState);
+elements.mqttMessage.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    void handleMqttSend();
+  }
+});
+elements.mqttChangeKey.addEventListener('click', openMqttKeyDialog);
+elements.mqttKeyForm.addEventListener('submit', saveMqttKey);
+elements.closeMqttKey.addEventListener('click', () => elements.mqttKeyDialog.close());
+elements.cancelMqttKey.addEventListener('click', () => elements.mqttKeyDialog.close());
+elements.sensorRefresh.addEventListener('click', () => void refreshSensors());
 
 if (!channels.some((channel) => channel.name === MQTT_CHANNEL)) {
   channels.unshift({ id: crypto.randomUUID(), name: MQTT_CHANNEL });
   saveChannels();
 }
-if (!activeChannelId) activeChannelId = channels.find((channel) => channel.name === MQTT_CHANNEL)?.id || channels[0]?.id || null;
-
+activeChannelId = channels.find((channel) => channel.name === MQTT_CHANNEL)?.id || channels[0]?.id || null;
+mqttNodeId = loadNodeIdentity();
+try {
+  transportMode = localStorage.getItem(TRANSPORT_STORAGE_KEY) === 'lora' ? 'lora' : 'mqtt';
+} catch (error) {
+  console.error('Could not read the saved transport choice.', error);
+}
+elements.transportToggle.checked = transportMode === 'mqtt';
+elements.loraLabel.classList.toggle('active', transportMode === 'lora');
+elements.mqttToggleLabel.classList.toggle('active', transportMode === 'mqtt');
+elements.mqttCard.classList.toggle('transport-hidden', transportMode !== 'mqtt');
 renderChannels();
 renderActiveChannel();
+renderMessages();
 updateComposerState();
 if (transportMode === 'mqtt') connectMqtt();
+void refreshSensors();
+setInterval(() => void refreshSensors(), 30000);

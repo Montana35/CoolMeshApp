@@ -78,6 +78,21 @@
             <p class="intro-copy">Connect to a nearby device, choose a channel, and send a message across your mesh.</p>
           </div>
 
+          <section class="sensor-dashboard" aria-labelledby="sensor-title">
+            <div class="dashboard-heading">
+              <div>
+                <p class="eyebrow">LIVE SENSOR DATA</p>
+                <h2 id="sensor-title">Sensor dashboard</h2>
+              </div>
+              <div class="dashboard-actions">
+                <span class="sensor-api-status" id="sensor-api-status" role="status">Loading sensor data…</span>
+                <button class="button button-muted" id="sensor-refresh" type="button">Refresh</button>
+              </div>
+            </div>
+            <div class="sensor-grid" id="sensor-grid" aria-live="polite"></div>
+            <div class="sensor-updated" id="sensor-updated">Waiting for first update</div>
+          </section>
+
           <section class="device-card" aria-labelledby="device-title">
             <div class="device-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -118,7 +133,20 @@
                 <span id="mqtt-label">Connecting to MQTT…</span>
               </div>
             </div>
-            <button class="mqtt-connect-button" id="mqtt-connect-button" type="button">Reconnect</button>
+            <div class="mqtt-actions">
+              <button class="text-button" id="mqtt-change-key-button" type="button">Change channel key</button>
+              <button class="mqtt-connect-button" id="mqtt-connect-button" type="button">Reconnect</button>
+            </div>
+            <div class="mqtt-log" id="mqtt-log" role="log" aria-live="polite" aria-relevant="additions">
+              <p class="mqtt-empty" id="mqtt-empty">Messages from SENG3240 will appear here when MQTT connects.</p>
+            </div>
+            <div class="mqtt-composer">
+              <label for="mqtt-message-input">Message to SENG3240</label>
+              <div class="mqtt-compose-row">
+                <input id="mqtt-message-input" type="text" maxlength="233" autocomplete="off" placeholder="Type a message">
+                <button class="button button-accent" id="mqtt-send-button" type="button" disabled>Send via MQTT <span aria-hidden="true">↗</span></button>
+              </div>
+            </div>
           </section>
 
           <section class="messaging-panel" aria-label="Channel messages">
@@ -130,11 +158,20 @@
                 </div>
                 <p id="active-channel-description">Add a channel to start composing a message.</p>
               </div>
-              <button class="header-add-button" id="header-add-channel-button" type="button">
-                <span aria-hidden="true">+</span> Add channel
-              </button>
+                <div class="message-header-actions">
+                  <button class="icon-button" id="clear-message-log" type="button" title="Clear selected channel messages" aria-label="Clear selected channel messages">⌫</button>
+                  <button class="header-add-button" id="header-add-channel-button" type="button">
+                    <span aria-hidden="true">+</span> Add channel
+                  </button>
+                </div>
             </div>
 
+            <div class="log-context">
+                <span>LISTENING ON</span>
+                <strong id="log-channel">No channel</strong>
+                <span class="context-rule"></span>
+                <span id="message-count">0 RECEIVED</span>
+            </div>
             <div class="messages-area" id="messages-area" aria-live="polite">
               <div class="welcome-message" id="welcome-message">
                 <span class="welcome-icon" aria-hidden="true">✳</span>
@@ -162,7 +199,7 @@
               </div>
             </form>
           </section>
-          <p class="protocol-note"><span aria-hidden="true">ⓘ</span> Channel data is kept in this browser. MQTT needs a WebSocket-enabled broker; Bluetooth mesh transmission needs your device’s service and characteristic UUIDs.</p>
+          <p class="protocol-note"><span aria-hidden="true">ⓘ</span> Local channels are stored in this browser. LoRa radio discovery, channel traffic, and sending use the local Meshtastic companion service.</p>
         </section>
       </main>
     </div>
@@ -191,9 +228,34 @@
       <p class="device-dialog-copy" id="device-dialog-copy">Choose a nearby Bluetooth device. Windows and your browser will show devices that are available to connect.</p>
       <div class="device-picker-note">
         <span class="status-dot" aria-hidden="true"></span>
-        <span>Nearby devices appear in the browser’s Bluetooth picker.</span>
+        <span>Scan for Meshtastic BLE radios using the local companion service.</span>
       </div>
-      <button class="dialog-submit" id="scan-devices-button" type="button">Find connectable devices <span aria-hidden="true">→</span></button>
+      <label class="radio-picker-label" for="radio-device-select">Nearby Meshtastic radios</label>
+      <select class="radio-picker" id="radio-device-select" disabled>
+        <option value="">Scan to find radios</option>
+      </select>
+      <div class="radio-picker-actions">
+        <button class="button button-muted" id="scan-devices-button" type="button">Scan radios</button>
+        <button class="dialog-submit" id="connect-radio-button" type="button" disabled>Connect <span aria-hidden="true">→</span></button>
+      </div>
+    </dialog>
+
+    <dialog class="channel-dialog mqtt-key-dialog" id="mqtt-key-dialog" aria-labelledby="mqtt-key-title">
+      <form id="mqtt-key-form">
+        <div class="dialog-topline">
+          <div class="dialog-icon" aria-hidden="true">⌁</div>
+          <button class="dialog-close" id="close-mqtt-key-button" type="button" aria-label="Close">×</button>
+        </div>
+        <h2 id="mqtt-key-title">Set the SENG3240 channel key</h2>
+        <p>The Base64 key is stored in this browser only. Browser storage is not a secure vault.</p>
+        <label for="mqtt-key-input">Channel key (Base64)</label>
+        <input id="mqtt-key-input" type="password" autocomplete="new-password" required>
+        <p class="mqtt-key-error" id="mqtt-key-error" role="alert"></p>
+        <div class="mqtt-key-actions">
+          <button class="button button-muted" id="cancel-mqtt-key-button" type="button">Cancel</button>
+          <button class="button button-dark" type="submit">Save and connect</button>
+        </div>
+      </form>
     </dialog>
   </body>
 </html>
